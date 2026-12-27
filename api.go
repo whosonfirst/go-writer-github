@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -30,6 +32,8 @@ type GitHubAPIWriter struct {
 	owner              string
 	repo               string
 	branch             string
+	base_branch        string
+	branch_mu          sync.Mutex
 	prefix             string
 	client             *github.Client
 	user               *github.User
@@ -173,7 +177,48 @@ func NewGitHubAPIWriter(ctx context.Context, uri string) (wof_writer.Writer, err
 		max_retry_attempts: max_retries,
 	}
 
+	if to_branch := q.Get("to-branch"); to_branch != "" && to_branch != branch {
+		wr.base_branch = branch
+		wr.branch = AssignBranchPrefix(to_branch)
+	}
+
 	return wr, nil
+}
+
+// Create the target on the first write. Leave the base set on failure so a
+// later write can retry without resetting an existing branch.
+func (wr *GitHubAPIWriter) ensureBranch(ctx context.Context) error {
+	wr.branch_mu.Lock()
+	defer wr.branch_mu.Unlock()
+
+	if wr.base_branch == "" {
+		return nil
+	}
+
+	target := "refs/heads/" + wr.branch
+	_, rsp, err := wr.client.Git.GetRef(ctx, wr.owner, wr.repo, target)
+	if err != nil {
+		if rsp == nil || rsp.StatusCode != http.StatusNotFound {
+			return fmt.Errorf("Failed to look up branch %q, %w", wr.branch, err)
+		}
+
+		base, _, err := wr.client.Git.GetRef(ctx, wr.owner, wr.repo, "refs/heads/"+wr.base_branch)
+		if err != nil {
+			return fmt.Errorf("Failed to retrieve base branch %q, %w", wr.base_branch, err)
+		}
+		if base.GetObject().GetSHA() == "" {
+			return fmt.Errorf("Missing commit SHA for base branch %q", wr.base_branch)
+		}
+
+		ref := &github.Reference{Ref: github.String(target), Object: base.Object}
+		_, _, err = wr.client.Git.CreateRef(ctx, wr.owner, wr.repo, ref)
+		if err != nil {
+			return fmt.Errorf("Failed to create branch %q, %w", wr.branch, err)
+		}
+	}
+
+	wr.base_branch = ""
+	return nil
 }
 
 func (wr *GitHubAPIWriter) Write(ctx context.Context, uri string, fh io.ReadSeeker) (int64, error) {
@@ -183,6 +228,10 @@ func (wr *GitHubAPIWriter) Write(ctx context.Context, uri string, fh io.ReadSeek
 	body, err := io.ReadAll(fh)
 
 	if err != nil {
+		return 0, err
+	}
+
+	if err := wr.ensureBranch(ctx); err != nil {
 		return 0, err
 	}
 

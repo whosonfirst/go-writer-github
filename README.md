@@ -73,6 +73,7 @@ The following query parameters are supported for `go-writer-github` writers:
 | --- | --- | --- | --- |
 | access_token | string | yes | A valid GitHub API access token |
 | branch | string | no | A valid Git repository branch. Default is `main`. |
+| to-branch | string | no | Write to this branch instead of `branch`. On the first write, reuse it if it exists or create it from the tip of `branch`. Supports the same `{prefix}-` expansion as `githubapi-tree`. |
 | prefix | string | no | An optional path to prepend URIs (for writing) with. |
 | new | string | no | A valid string for formatting new file commit messages. Default is `Created %s`. |
 | update | string | no | A valid string for formatting updated file commit messages. Default is `Updated %s`. |
@@ -87,6 +88,8 @@ githubapi://whosonfirst-data/whosonfirst-data-admin-us \
 	?access_token={access_token} \
 	&branch=main
 ```
+
+To write to `review` and create it from `main` if needed, append `&to-branch=review` to the URI.
 
 ### githubapi-pr
 
