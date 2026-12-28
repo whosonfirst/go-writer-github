@@ -470,6 +470,26 @@ func (m *validateOpDeleteBucketWebsite) HandleInitialize(ctx context.Context, in
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpDeleteObjectAnnotation struct {
+}
+
+func (*validateOpDeleteObjectAnnotation) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDeleteObjectAnnotation) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DeleteObjectAnnotationInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDeleteObjectAnnotationInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpDeleteObject struct {
 }
 
@@ -550,6 +570,26 @@ func (m *validateOpDeletePublicAccessBlock) HandleInitialize(ctx context.Context
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpGetBucketAbac struct {
+}
+
+func (*validateOpGetBucketAbac) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetBucketAbac) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetBucketAbacInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetBucketAbacInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpGetBucketAccelerateConfiguration struct {
 }
 
@@ -625,6 +665,26 @@ func (m *validateOpGetBucketCors) HandleInitialize(ctx context.Context, in middl
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpGetBucketCorsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpGetBucketDefaultStorageClass struct {
+}
+
+func (*validateOpGetBucketDefaultStorageClass) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetBucketDefaultStorageClass) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetBucketDefaultStorageClassInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetBucketDefaultStorageClassInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -1010,6 +1070,26 @@ func (m *validateOpGetObjectAcl) HandleInitialize(ctx context.Context, in middle
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpGetObjectAnnotation struct {
+}
+
+func (*validateOpGetObjectAnnotation) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetObjectAnnotation) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetObjectAnnotationInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetObjectAnnotationInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpGetObjectAttributes struct {
 }
 
@@ -1145,6 +1225,26 @@ func (m *validateOpGetObjectTorrent) HandleInitialize(ctx context.Context, in mi
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpGetObjectTorrentInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpGetPart struct {
+}
+
+func (*validateOpGetPart) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetPart) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetPartInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetPartInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -1310,6 +1410,26 @@ func (m *validateOpListMultipartUploads) HandleInitialize(ctx context.Context, i
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpListObjectAnnotations struct {
+}
+
+func (*validateOpListObjectAnnotations) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpListObjectAnnotations) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*ListObjectAnnotationsInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpListObjectAnnotationsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpListObjects struct {
 }
 
@@ -1390,6 +1510,26 @@ func (m *validateOpListParts) HandleInitialize(ctx context.Context, in middlewar
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpPutBucketAbac struct {
+}
+
+func (*validateOpPutBucketAbac) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpPutBucketAbac) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*PutBucketAbacInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpPutBucketAbacInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpPutBucketAccelerateConfiguration struct {
 }
 
@@ -1465,6 +1605,26 @@ func (m *validateOpPutBucketCors) HandleInitialize(ctx context.Context, in middl
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpPutBucketCorsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpPutBucketDefaultStorageClass struct {
+}
+
+func (*validateOpPutBucketDefaultStorageClass) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpPutBucketDefaultStorageClass) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*PutBucketDefaultStorageClassInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpPutBucketDefaultStorageClassInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -1770,6 +1930,26 @@ func (m *validateOpPutObjectAcl) HandleInitialize(ctx context.Context, in middle
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpPutObjectAnnotation struct {
+}
+
+func (*validateOpPutObjectAnnotation) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpPutObjectAnnotation) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*PutObjectAnnotationInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpPutObjectAnnotationInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpPutObject struct {
 }
 
@@ -1950,6 +2130,26 @@ func (m *validateOpSelectObjectContent) HandleInitialize(ctx context.Context, in
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpUpdateBucketMetadataAnnotationTableConfiguration struct {
+}
+
+func (*validateOpUpdateBucketMetadataAnnotationTableConfiguration) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpUpdateBucketMetadataAnnotationTableConfiguration) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*UpdateBucketMetadataAnnotationTableConfigurationInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpUpdateBucketMetadataAnnotationTableConfigurationInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpUpdateBucketMetadataInventoryTableConfiguration struct {
 }
 
@@ -1985,6 +2185,26 @@ func (m *validateOpUpdateBucketMetadataJournalTableConfiguration) HandleInitiali
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpUpdateBucketMetadataJournalTableConfigurationInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpUpdateObjectEncryption struct {
+}
+
+func (*validateOpUpdateObjectEncryption) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpUpdateObjectEncryption) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*UpdateObjectEncryptionInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpUpdateObjectEncryptionInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -2142,6 +2362,10 @@ func addOpDeleteBucketWebsiteValidationMiddleware(stack *middleware.Stack) error
 	return stack.Initialize.Add(&validateOpDeleteBucketWebsite{}, middleware.After)
 }
 
+func addOpDeleteObjectAnnotationValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDeleteObjectAnnotation{}, middleware.After)
+}
+
 func addOpDeleteObjectValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpDeleteObject{}, middleware.After)
 }
@@ -2158,6 +2382,10 @@ func addOpDeletePublicAccessBlockValidationMiddleware(stack *middleware.Stack) e
 	return stack.Initialize.Add(&validateOpDeletePublicAccessBlock{}, middleware.After)
 }
 
+func addOpGetBucketAbacValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetBucketAbac{}, middleware.After)
+}
+
 func addOpGetBucketAccelerateConfigurationValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpGetBucketAccelerateConfiguration{}, middleware.After)
 }
@@ -2172,6 +2400,10 @@ func addOpGetBucketAnalyticsConfigurationValidationMiddleware(stack *middleware.
 
 func addOpGetBucketCorsValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpGetBucketCors{}, middleware.After)
+}
+
+func addOpGetBucketDefaultStorageClassValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetBucketDefaultStorageClass{}, middleware.After)
 }
 
 func addOpGetBucketEncryptionValidationMiddleware(stack *middleware.Stack) error {
@@ -2250,6 +2482,10 @@ func addOpGetObjectAclValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpGetObjectAcl{}, middleware.After)
 }
 
+func addOpGetObjectAnnotationValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetObjectAnnotation{}, middleware.After)
+}
+
 func addOpGetObjectAttributesValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpGetObjectAttributes{}, middleware.After)
 }
@@ -2276,6 +2512,10 @@ func addOpGetObjectTaggingValidationMiddleware(stack *middleware.Stack) error {
 
 func addOpGetObjectTorrentValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpGetObjectTorrent{}, middleware.After)
+}
+
+func addOpGetPartValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetPart{}, middleware.After)
 }
 
 func addOpGetPublicAccessBlockValidationMiddleware(stack *middleware.Stack) error {
@@ -2310,6 +2550,10 @@ func addOpListMultipartUploadsValidationMiddleware(stack *middleware.Stack) erro
 	return stack.Initialize.Add(&validateOpListMultipartUploads{}, middleware.After)
 }
 
+func addOpListObjectAnnotationsValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpListObjectAnnotations{}, middleware.After)
+}
+
 func addOpListObjectsValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpListObjects{}, middleware.After)
 }
@@ -2326,6 +2570,10 @@ func addOpListPartsValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpListParts{}, middleware.After)
 }
 
+func addOpPutBucketAbacValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpPutBucketAbac{}, middleware.After)
+}
+
 func addOpPutBucketAccelerateConfigurationValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpPutBucketAccelerateConfiguration{}, middleware.After)
 }
@@ -2340,6 +2588,10 @@ func addOpPutBucketAnalyticsConfigurationValidationMiddleware(stack *middleware.
 
 func addOpPutBucketCorsValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpPutBucketCors{}, middleware.After)
+}
+
+func addOpPutBucketDefaultStorageClassValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpPutBucketDefaultStorageClass{}, middleware.After)
 }
 
 func addOpPutBucketEncryptionValidationMiddleware(stack *middleware.Stack) error {
@@ -2402,6 +2654,10 @@ func addOpPutObjectAclValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpPutObjectAcl{}, middleware.After)
 }
 
+func addOpPutObjectAnnotationValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpPutObjectAnnotation{}, middleware.After)
+}
+
 func addOpPutObjectValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpPutObject{}, middleware.After)
 }
@@ -2438,12 +2694,20 @@ func addOpSelectObjectContentValidationMiddleware(stack *middleware.Stack) error
 	return stack.Initialize.Add(&validateOpSelectObjectContent{}, middleware.After)
 }
 
+func addOpUpdateBucketMetadataAnnotationTableConfigurationValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpUpdateBucketMetadataAnnotationTableConfiguration{}, middleware.After)
+}
+
 func addOpUpdateBucketMetadataInventoryTableConfigurationValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpUpdateBucketMetadataInventoryTableConfiguration{}, middleware.After)
 }
 
 func addOpUpdateBucketMetadataJournalTableConfigurationValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpUpdateBucketMetadataJournalTableConfiguration{}, middleware.After)
+}
+
+func addOpUpdateObjectEncryptionValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpUpdateObjectEncryption{}, middleware.After)
 }
 
 func addOpUploadPartCopyValidationMiddleware(stack *middleware.Stack) error {
@@ -2595,6 +2859,46 @@ func validateAnalyticsS3BucketDestination(v *types.AnalyticsS3BucketDestination)
 	}
 }
 
+func validateAnnotationTableConfiguration(v *types.AnnotationTableConfiguration) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "AnnotationTableConfiguration"}
+	if len(v.ConfigurationState) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("ConfigurationState"))
+	}
+	if v.EncryptionConfiguration != nil {
+		if err := validateMetadataTableEncryptionConfiguration(v.EncryptionConfiguration); err != nil {
+			invalidParams.AddNested("EncryptionConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateAnnotationTableConfigurationUpdates(v *types.AnnotationTableConfigurationUpdates) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "AnnotationTableConfigurationUpdates"}
+	if len(v.ConfigurationState) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("ConfigurationState"))
+	}
+	if v.EncryptionConfiguration != nil {
+		if err := validateMetadataTableEncryptionConfiguration(v.EncryptionConfiguration); err != nil {
+			invalidParams.AddNested("EncryptionConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateBucketLifecycleConfiguration(v *types.BucketLifecycleConfiguration) error {
 	if v == nil {
 		return nil
@@ -2702,6 +3006,21 @@ func validateCreateBucketConfiguration(v *types.CreateBucketConfiguration) error
 	}
 }
 
+func validateDefaultStorageClassConfiguration(v *types.DefaultStorageClassConfiguration) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DefaultStorageClassConfiguration"}
+	if len(v.DefaultStorageClass) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("DefaultStorageClass"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateDelete(v *types.Delete) error {
 	if v == nil {
 		return nil
@@ -2734,6 +3053,11 @@ func validateDestination(v *types.Destination) error {
 			invalidParams.AddNested("AccessControlTranslation", err.(smithy.InvalidParamsError))
 		}
 	}
+	if v.EncryptionConfiguration != nil {
+		if err := validateEncryptionConfiguration(v.EncryptionConfiguration); err != nil {
+			invalidParams.AddNested("EncryptionConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
 	if v.ReplicationTime != nil {
 		if err := validateReplicationTime(v.ReplicationTime); err != nil {
 			invalidParams.AddNested("ReplicationTime", err.(smithy.InvalidParamsError))
@@ -2758,6 +3082,23 @@ func validateEncryption(v *types.Encryption) error {
 	invalidParams := smithy.InvalidParamsError{Context: "Encryption"}
 	if len(v.EncryptionType) == 0 {
 		invalidParams.Add(smithy.NewErrParamRequired("EncryptionType"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateEncryptionConfiguration(v *types.EncryptionConfiguration) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "EncryptionConfiguration"}
+	if v.UseSourceMultiRegionKey != nil {
+		if err := validateUseSourceMultiRegionKey(v.UseSourceMultiRegionKey); err != nil {
+			invalidParams.AddNested("UseSourceMultiRegionKey", err.(smithy.InvalidParamsError))
+		}
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
@@ -3307,6 +3648,11 @@ func validateMetadataConfiguration(v *types.MetadataConfiguration) error {
 			invalidParams.AddNested("InventoryTableConfiguration", err.(smithy.InvalidParamsError))
 		}
 	}
+	if v.AnnotationTableConfiguration != nil {
+		if err := validateAnnotationTableConfiguration(v.AnnotationTableConfiguration); err != nil {
+			invalidParams.AddNested("AnnotationTableConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
 	} else {
@@ -3443,6 +3789,25 @@ func validateNotificationConfiguration(v *types.NotificationConfiguration) error
 		if err := validateLambdaFunctionConfigurationList(v.LambdaFunctionConfigurations); err != nil {
 			invalidParams.AddNested("LambdaFunctionConfigurations", err.(smithy.InvalidParamsError))
 		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateObjectEncryption(v types.ObjectEncryption) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "ObjectEncryption"}
+	switch uv := v.(type) {
+	case *types.ObjectEncryptionMemberSSEKMS:
+		if err := validateSSEKMSEncryption(&uv.Value); err != nil {
+			invalidParams.AddNested("[SSEKMS]", err.(smithy.InvalidParamsError))
+		}
+
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
@@ -3700,6 +4065,11 @@ func validateReplicationRuleAndOperator(v *types.ReplicationRuleAndOperator) err
 			invalidParams.AddNested("Tags", err.(smithy.InvalidParamsError))
 		}
 	}
+	if v.Not != nil {
+		if err := validateReplicationRuleNotOperator(v.Not); err != nil {
+			invalidParams.AddNested("Not", err.(smithy.InvalidParamsError))
+		}
+	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
 	} else {
@@ -3720,6 +4090,50 @@ func validateReplicationRuleFilter(v *types.ReplicationRuleFilter) error {
 	if v.And != nil {
 		if err := validateReplicationRuleAndOperator(v.And); err != nil {
 			invalidParams.AddNested("And", err.(smithy.InvalidParamsError))
+		}
+	}
+	if v.Not != nil {
+		if err := validateReplicationRuleNotOperator(v.Not); err != nil {
+			invalidParams.AddNested("Not", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateReplicationRuleNotOperator(v *types.ReplicationRuleNotOperator) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "ReplicationRuleNotOperator"}
+	if v.Tag != nil {
+		if err := validateTag(v.Tag); err != nil {
+			invalidParams.AddNested("Tag", err.(smithy.InvalidParamsError))
+		}
+	}
+	if v.Or != nil {
+		if err := validateReplicationRuleOrOperator(v.Or); err != nil {
+			invalidParams.AddNested("Or", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateReplicationRuleOrOperator(v *types.ReplicationRuleOrOperator) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "ReplicationRuleOrOperator"}
+	if v.Tags != nil {
+		if err := validateTagSet(v.Tags); err != nil {
+			invalidParams.AddNested("Tags", err.(smithy.InvalidParamsError))
 		}
 	}
 	if invalidParams.Len() > 0 {
@@ -4033,6 +4447,21 @@ func validateSseKmsEncryptedObjects(v *types.SseKmsEncryptedObjects) error {
 	}
 }
 
+func validateSSEKMSEncryption(v *types.SSEKMSEncryption) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "SSEKMSEncryption"}
+	if v.KMSKeyArn == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("KMSKeyArn"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateStorageClassAnalysis(v *types.StorageClassAnalysis) error {
 	if v == nil {
 		return nil
@@ -4222,6 +4651,21 @@ func validateTopicConfigurationList(v []types.TopicConfiguration) error {
 		if err := validateTopicConfiguration(&v[i]); err != nil {
 			invalidParams.AddNested(fmt.Sprintf("[%d]", i), err.(smithy.InvalidParamsError))
 		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateUseSourceMultiRegionKey(v *types.UseSourceMultiRegionKey) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "UseSourceMultiRegionKey"}
+	if len(v.Status) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("Status"))
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
@@ -4659,6 +5103,27 @@ func validateOpDeleteBucketWebsiteInput(v *DeleteBucketWebsiteInput) error {
 	}
 }
 
+func validateOpDeleteObjectAnnotationInput(v *DeleteObjectAnnotationInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DeleteObjectAnnotationInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.Key == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if v.AnnotationName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AnnotationName"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpDeleteObjectInput(v *DeleteObjectInput) error {
 	if v == nil {
 		return nil
@@ -4732,6 +5197,21 @@ func validateOpDeletePublicAccessBlockInput(v *DeletePublicAccessBlockInput) err
 	}
 }
 
+func validateOpGetBucketAbacInput(v *GetBucketAbacInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetBucketAbacInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpGetBucketAccelerateConfigurationInput(v *GetBucketAccelerateConfigurationInput) error {
 	if v == nil {
 		return nil
@@ -4785,6 +5265,21 @@ func validateOpGetBucketCorsInput(v *GetBucketCorsInput) error {
 		return nil
 	}
 	invalidParams := smithy.InvalidParamsError{Context: "GetBucketCorsInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpGetBucketDefaultStorageClassInput(v *GetBucketDefaultStorageClassInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetBucketDefaultStorageClassInput"}
 	if v.Bucket == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
 	}
@@ -5092,6 +5587,27 @@ func validateOpGetObjectAclInput(v *GetObjectAclInput) error {
 	}
 }
 
+func validateOpGetObjectAnnotationInput(v *GetObjectAnnotationInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetObjectAnnotationInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.Key == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if v.AnnotationName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AnnotationName"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpGetObjectAttributesInput(v *GetObjectAttributesInput) error {
 	if v == nil {
 		return nil
@@ -5210,6 +5726,30 @@ func validateOpGetObjectTorrentInput(v *GetObjectTorrentInput) error {
 	}
 	if v.Key == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpGetPartInput(v *GetPartInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetPartInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.Key == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if v.UploadId == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("UploadId"))
+	}
+	if v.PartNumber == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("PartNumber"))
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
@@ -5341,6 +5881,24 @@ func validateOpListMultipartUploadsInput(v *ListMultipartUploadsInput) error {
 	}
 }
 
+func validateOpListObjectAnnotationsInput(v *ListObjectAnnotationsInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "ListObjectAnnotationsInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.Key == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpListObjectsInput(v *ListObjectsInput) error {
 	if v == nil {
 		return nil
@@ -5399,6 +5957,24 @@ func validateOpListPartsInput(v *ListPartsInput) error {
 	}
 	if v.UploadId == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("UploadId"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpPutBucketAbacInput(v *PutBucketAbacInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "PutBucketAbacInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.AbacStatus == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AbacStatus"))
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
@@ -5483,6 +6059,28 @@ func validateOpPutBucketCorsInput(v *PutBucketCorsInput) error {
 	} else if v.CORSConfiguration != nil {
 		if err := validateCORSConfiguration(v.CORSConfiguration); err != nil {
 			invalidParams.AddNested("CORSConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpPutBucketDefaultStorageClassInput(v *PutBucketDefaultStorageClassInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "PutBucketDefaultStorageClassInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.DefaultStorageClassConfiguration == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("DefaultStorageClassConfiguration"))
+	} else if v.DefaultStorageClassConfiguration != nil {
+		if err := validateDefaultStorageClassConfiguration(v.DefaultStorageClassConfiguration); err != nil {
+			invalidParams.AddNested("DefaultStorageClassConfiguration", err.(smithy.InvalidParamsError))
 		}
 	}
 	if invalidParams.Len() > 0 {
@@ -5822,6 +6420,30 @@ func validateOpPutObjectAclInput(v *PutObjectAclInput) error {
 	}
 }
 
+func validateOpPutObjectAnnotationInput(v *PutObjectAnnotationInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "PutObjectAnnotationInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.Key == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if v.AnnotationName == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AnnotationName"))
+	}
+	if v.AnnotationPayload == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AnnotationPayload"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpPutObjectInput(v *PutObjectInput) error {
 	if v == nil {
 		return nil
@@ -6008,6 +6630,28 @@ func validateOpSelectObjectContentInput(v *SelectObjectContentInput) error {
 	}
 }
 
+func validateOpUpdateBucketMetadataAnnotationTableConfigurationInput(v *UpdateBucketMetadataAnnotationTableConfigurationInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "UpdateBucketMetadataAnnotationTableConfigurationInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.AnnotationTableConfiguration == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("AnnotationTableConfiguration"))
+	} else if v.AnnotationTableConfiguration != nil {
+		if err := validateAnnotationTableConfigurationUpdates(v.AnnotationTableConfiguration); err != nil {
+			invalidParams.AddNested("AnnotationTableConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpUpdateBucketMetadataInventoryTableConfigurationInput(v *UpdateBucketMetadataInventoryTableConfigurationInput) error {
 	if v == nil {
 		return nil
@@ -6043,6 +6687,31 @@ func validateOpUpdateBucketMetadataJournalTableConfigurationInput(v *UpdateBucke
 	} else if v.JournalTableConfiguration != nil {
 		if err := validateJournalTableConfigurationUpdates(v.JournalTableConfiguration); err != nil {
 			invalidParams.AddNested("JournalTableConfiguration", err.(smithy.InvalidParamsError))
+		}
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpUpdateObjectEncryptionInput(v *UpdateObjectEncryptionInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "UpdateObjectEncryptionInput"}
+	if v.Bucket == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Bucket"))
+	}
+	if v.Key == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("Key"))
+	}
+	if v.ObjectEncryption == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("ObjectEncryption"))
+	} else if v.ObjectEncryption != nil {
+		if err := validateObjectEncryption(v.ObjectEncryption); err != nil {
+			invalidParams.AddNested("ObjectEncryption", err.(smithy.InvalidParamsError))
 		}
 	}
 	if invalidParams.Len() > 0 {

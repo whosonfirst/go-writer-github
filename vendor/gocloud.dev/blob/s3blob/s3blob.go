@@ -25,6 +25,15 @@
 // see URLOpener.
 // See https://gocloud.dev/concepts/urls/ for background information.
 //
+// URLOpener calls the URLOpenerOptions.ConfigureHTTPTransport function set on
+// the blob.URLMux with the transport of the S3 client, which starts from the
+// AWS SDK defaults. URLOpener builds a new client for every bucket, so the
+// function is called each time a bucket is opened, and each bucket gets its
+// own transport, and so its own connection pool. Options set with SetOptions
+// apply to every bucket opened after that; buckets already open keep their
+// transport. The function does not apply to requests made to fetch
+// credentials, such as assuming a role with STS.
+//
 // # Escaping
 //
 // Go CDK supports all UTF-8 strings; to make this work with services lacking
@@ -46,10 +55,14 @@
 //   - ListOptions.BeforeList: *s3.ListObjectsV2Input or *[]func(*s3.Options), or *s3.ListObjectsInput
 //     when Options.UseLegacyList == true
 //   - Reader: s3.GetObjectOutput
-//   - ReaderOptions.BeforeRead: *s3.GetObjectInput or *[]func(*s3.Options)
+//   - ReaderOptions.BeforeRead: *s3.GetObjectInput or *[]func(*s3.Options).
+//     When Bucket.Download is called with an io.WriterAt destination, the
+//     download is performed with the transfer manager instead, and BeforeRead
+//     exposes *transfermanager.DownloadObjectInput or *transfermanager.Client.
 //   - Attributes: s3.HeadObjectOutput
 //   - CopyOptions.BeforeCopy: s3.CopyObjectInput
-//   - WriterOptions.BeforeWrite: *s3.PutObjectInput, *s3manager.Uploader
+//   - DeleteOptions.BeforeDelete: *s3.DeleteObjectInput
+//   - WriterOptions.BeforeWrite: *transfermanager.UploadObjectInput, *transfermanager.Client
 //   - SignedURLOptions.BeforeSign: *s3.GetObjectInput, when Options.Method == http.MethodGet, or
 //       *s3.PutObjectInput, when Options.Method == http.MethodPut
 
@@ -57,7 +70,6 @@ package s3blob // import "gocloud.dev/blob/s3blob"
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -69,7 +81,9 @@ import (
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	s3manager "github.com/aws/aws-sdk-go-v2/feature/s3/manager"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
+	tmtypes "github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
@@ -148,6 +162,8 @@ func toServerSideEncryptionType(value string) (types.ServerSideEncryption, error
 // OpenBucketURL opens a blob.Bucket based on u.
 func (o *URLOpener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket, error) {
 	q := u.Query()
+	// Copy the options, so that URL parameters don't change o.
+	bucketOpts := o.Options
 
 	if sseTypeParam := q.Get(sseTypeParamKey); sseTypeParam != "" {
 		q.Del(sseTypeParamKey)
@@ -157,12 +173,12 @@ func (o *URLOpener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket
 			return nil, err
 		}
 
-		o.Options.EncryptionType = sseType
+		bucketOpts.EncryptionType = sseType
 	}
 
 	if kmsKeyID := q.Get(kmsKeyIdParamKey); kmsKeyID != "" {
 		q.Del(kmsKeyIdParamKey)
-		o.Options.KMSEncryptionID = kmsKeyID
+		bucketOpts.KMSEncryptionID = kmsKeyID
 	}
 
 	accelerate := false
@@ -171,7 +187,7 @@ func (o *URLOpener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket
 		var err error
 		accelerate, err = strconv.ParseBool(accelerateParam)
 		if err != nil {
-			return nil, fmt.Errorf("invalid value for %q: %v", accelerateParamKey, err)
+			return nil, fmt.Errorf("invalid value for %q: %w", accelerateParamKey, err)
 		}
 	}
 
@@ -184,7 +200,7 @@ func (o *URLOpener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket
 		q.Del(disableHTTPSParamKey)
 		value, err := strconv.ParseBool(disableHTTPSParam)
 		if err != nil {
-			return nil, fmt.Errorf("invalid value for %q: %v", disableHTTPSParamKey, err)
+			return nil, fmt.Errorf("invalid value for %q: %w", disableHTTPSParamKey, err)
 		}
 		opts = append(opts, func(o *s3.Options) {
 			o.EndpointOptions.DisableHTTPS = value
@@ -195,7 +211,7 @@ func (o *URLOpener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket
 			q.Del(key)
 			value, err := strconv.ParseBool(usePathStyleParam)
 			if err != nil {
-				return nil, fmt.Errorf("invalid value for %q: %v", key, err)
+				return nil, fmt.Errorf("invalid value for %q: %w", key, err)
 			}
 			opts = append(opts, func(o *s3.Options) {
 				o.UsePathStyle = value
@@ -205,14 +221,37 @@ func (o *URLOpener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket
 
 	cfg, err := gcaws.V2ConfigFromURLParams(ctx, q)
 	if err != nil {
-		return nil, fmt.Errorf("open bucket %v: %v", u, err)
+		return nil, fmt.Errorf("open bucket %v: %w", u, err)
+	}
+	if configure := blob.GetURLOpenerOptions(ctx).ConfigureHTTPTransport; configure != nil {
+		cfg.HTTPClient = configureHTTPClient(cfg.HTTPClient, func(t *http.Transport) {
+			configure(u.Scheme, t)
+		})
 	}
 	client := s3.NewFromConfig(cfg, opts...)
 
-	return OpenBucket(ctx, client, u.Host, &o.Options)
+	// The S3 upload manager doesn't use the config or options to set the
+	// request checksum calculation. We need to set it explicitly:
+	// https://github.com/aws/aws-sdk-go-v2/pull/3151
+	bucketOpts.RequestChecksumCalculation = cfg.RequestChecksumCalculation
+
+	return OpenBucket(ctx, client, u.Host, &bucketOpts)
 }
 
-// Options sets options for constructing a *blob.Bucket backed by fileblob.
+// configureHTTPClient returns a copy of base with configure applied to its
+// transport. base is normally the *awshttp.BuildableClient that the AWS config
+// loader created, which may already carry settings such as a custom CA bundle;
+// building on it keeps them. WithTransportOptions copies the client, so base
+// is not modified.
+func configureHTTPClient(base aws.HTTPClient, configure func(*http.Transport)) aws.HTTPClient {
+	bc, ok := base.(*awshttp.BuildableClient)
+	if !ok {
+		bc = awshttp.NewBuildableClient()
+	}
+	return bc.WithTransportOptions(configure)
+}
+
+// Options sets options for constructing a *blob.Bucket backed by S3.
 type Options struct {
 	// UseLegacyList forces the use of ListObjects instead of ListObjectsV2.
 	// Some S3-compatible services (like CEPH) do not currently support
@@ -228,6 +267,11 @@ type Options struct {
 	// This is required when a bucket policy enforces the use of a specific
 	// KMS key for uploads
 	KMSEncryptionID string
+
+	// RequestChecksumCalculation configures the default integrity protection for
+	// requests. This may need to be set to when_required to preserve compatibility for
+	// third-party S3 providers: https://github.com/aws/aws-sdk-go-v2/discussions/2960.
+	RequestChecksumCalculation aws.RequestChecksumCalculation
 }
 
 // openBucket returns an S3 Bucket.
@@ -242,11 +286,12 @@ func openBucket(ctx context.Context, client *s3.Client, bucketName string, opts 
 		return nil, errors.New("s3blob.OpenBucket: client is required")
 	}
 	return &bucket{
-		name:           bucketName,
-		client:         client,
-		useLegacyList:  opts.UseLegacyList,
-		kmsKeyId:       opts.KMSEncryptionID,
-		encryptionType: opts.EncryptionType,
+		name:                       bucketName,
+		client:                     client,
+		useLegacyList:              opts.UseLegacyList,
+		kmsKeyId:                   opts.KMSEncryptionID,
+		encryptionType:             opts.EncryptionType,
+		requestChecksumCalculation: opts.RequestChecksumCalculation,
 	}, nil
 }
 
@@ -300,9 +345,9 @@ type writer struct {
 	// used to upload data.
 	upload bool
 
-	ctx      context.Context
-	uploader *s3manager.Uploader
-	req      *s3.PutObjectInput
+	ctx context.Context
+	tm  *transfermanager.Client
+	req *transfermanager.UploadObjectInput
 
 	donec chan struct{} // closed when done writing
 	// The following fields will be written before donec closes:
@@ -347,7 +392,7 @@ func (w *writer) open(r io.Reader, closePipeOnError bool) {
 		}
 		var err error
 		w.req.Body = r
-		_, err = w.uploader.Upload(w.ctx, w.req)
+		_, err = w.tm.UploadObject(w.ctx, w.req)
 		if err != nil {
 			if closePipeOnError {
 				w.pr.CloseWithError(err)
@@ -360,10 +405,14 @@ func (w *writer) open(r io.Reader, closePipeOnError bool) {
 // Close completes the writer and closes it. Any error occurring during write
 // will be returned. If a writer is closed before any Write is called, Close
 // will create an empty file at the given key.
-func (w *writer) Close() error {
+func (w *writer) Close() (err error) {
 	if !w.upload {
 		if w.pr != nil {
-			defer w.pr.Close()
+			defer func() {
+				if e := w.pr.Close(); e != nil && err == nil {
+					err = e
+				}
+			}()
 		}
 		if w.pw == nil {
 			// We never got any bytes written. We'll write an http.NoBody.
@@ -382,9 +431,12 @@ type bucket struct {
 	client        *s3.Client
 	useLegacyList bool
 
-	encryptionType types.ServerSideEncryption
-	kmsKeyId       string
+	encryptionType             types.ServerSideEncryption
+	kmsKeyId                   string
+	requestChecksumCalculation aws.RequestChecksumCalculation
 }
+
+var _ driver.DownloaderAt = (*bucket)(nil)
 
 func (b *bucket) Close() error {
 	return nil
@@ -393,20 +445,28 @@ func (b *bucket) Close() error {
 func (b *bucket) ErrorCode(err error) gcerrors.ErrorCode {
 	var code string
 	var ae smithy.APIError
-	var oe *smithy.OperationError
-	if errors.As(err, &oe) && strings.Contains(oe.Error(), "301") {
-		// AWS returns an OperationError with a missing redirect for invalid buckets.
-		code = "NoSuchBucket"
-	} else if errors.As(err, &ae) {
+	var re *awshttp.ResponseError
+	if errors.As(err, &ae) {
 		code = ae.ErrorCode()
-	} else {
-		return gcerrors.Unknown
+	} else if errors.As(err, &re) {
+		c := re.HTTPStatusCode()
+		if c == http.StatusNotFound || c == http.StatusMovedPermanently {
+			return gcerrors.NotFound
+		} else if c == http.StatusUnauthorized || c == http.StatusForbidden {
+			return gcerrors.PermissionDenied
+		}
 	}
 	switch {
 	case code == "NoSuchBucket" || code == "NoSuchKey" || code == "NotFound" || code == "ObjectNotInActiveTierError":
 		return gcerrors.NotFound
-	case code == "PreconditionFailed":
+	// S3 answers a conditional write that races another in-flight
+	// conditional write on the same key with 409 ConditionalRequestConflict.
+	case code == "PreconditionFailed" || code == "ConditionalRequestConflict":
 		return gcerrors.FailedPrecondition
+	case code == "AccessDenied" || code == "Forbidden":
+		return gcerrors.PermissionDenied
+	case code == "SlowDown":
+		return gcerrors.ResourceExhausted
 	default:
 		return gcerrors.Unknown
 	}
@@ -442,7 +502,6 @@ func (b *bucket) ListPaged(ctx context.Context, opts *driver.ListOptions) (*driv
 	if n := len(resp.Contents) + len(resp.CommonPrefixes); n > 0 {
 		page.Objects = make([]*driver.ListObject, n)
 		for i, obj := range resp.Contents {
-			obj := obj
 			page.Objects[i] = &driver.ListObject{
 				Key:     unescapeKey(aws.ToString(obj.Key)),
 				ModTime: *obj.LastModified,
@@ -459,7 +518,6 @@ func (b *bucket) ListPaged(ctx context.Context, opts *driver.ListOptions) (*driv
 			}
 		}
 		for i, prefix := range resp.CommonPrefixes {
-			prefix := prefix
 			page.Objects[i+len(resp.Contents)] = &driver.ListObject{
 				Key:   unescapeKey(aws.ToString(prefix.Prefix)),
 				IsDir: true,
@@ -643,6 +701,8 @@ func (b *bucket) NewRangeReader(ctx context.Context, key string, offset, length 
 	}
 	body := resp.Body
 	if length == 0 {
+		// The 1-byte body isn't used, so close it now.
+		_ = resp.Body.Close()
 		body = http.NoBody
 	}
 	return &reader{
@@ -654,6 +714,55 @@ func (b *bucket) NewRangeReader(ctx context.Context, key string, offset, length 
 		},
 		raw: resp,
 	}, nil
+}
+
+// DownloadAt implements driver.DownloaderAt. It uses the S3 transfer manager to
+// fetch the object with concurrent ranged GETs, writing parts directly into w.
+// This driver already uses the transfer manager for uploads.
+//
+// Note: unlike NewRangeReader, opts.BeforeRead here exposes
+// *transfermanager.DownloadObjectInput and *transfermanager.Client, not
+// *s3.GetObjectInput.
+func (b *bucket) DownloadAt(ctx context.Context, key string, w io.WriterAt, opts *driver.ReaderOptions) error {
+	key = escapeKey(key)
+	tm := transfermanager.New(b.client, func(o *transfermanager.Options) {
+		// Thread the bucket's checksum setting through, matching the upload
+		// path; see NewTypedWriter for why this matters for S3-compatible
+		// stores.
+		o.RequestChecksumCalculation = b.requestChecksumCalculation
+		// RANGE uses byte-range GETs and works on any object; PART only works
+		// for objects that were uploaded in multiple parts.
+		o.GetObjectType = tmtypes.GetObjectRanges
+		if opts.BufferSize != 0 {
+			o.PartSizeBytes = int64(opts.BufferSize)
+		}
+		if opts.MaxConcurrency != 0 {
+			o.Concurrency = opts.MaxConcurrency
+		}
+	})
+	in := &transfermanager.DownloadObjectInput{
+		Bucket:   aws.String(b.name),
+		Key:      aws.String(key),
+		WriterAt: w,
+	}
+	if opts.BeforeRead != nil {
+		asFunc := func(i any) bool {
+			if p, ok := i.(**transfermanager.DownloadObjectInput); ok {
+				*p = in
+				return true
+			}
+			if p, ok := i.(**transfermanager.Client); ok {
+				*p = tm
+				return true
+			}
+			return false
+		}
+		if err := opts.BeforeRead(asFunc); err != nil {
+			return err
+		}
+	}
+	_, err := tm.DownloadObject(ctx, in)
+	return err
 }
 
 // etagToMD5 processes an ETag header and returns an MD5 hash if possible.
@@ -726,12 +835,18 @@ func unescapeKey(key string) string {
 // NewTypedWriter implements driver.NewTypedWriter.
 func (b *bucket) NewTypedWriter(ctx context.Context, key, contentType string, opts *driver.WriterOptions) (driver.Writer, error) {
 	key = escapeKey(key)
-	uploader := s3manager.NewUploader(b.client, func(u *s3manager.Uploader) {
+	tm := transfermanager.New(b.client, func(o *transfermanager.Options) {
+		// The transfer manager's own RequestChecksumCalculation takes precedence
+		// over the client's, so thread the bucket's setting through. Under
+		// when_required this leaves the upload checksum algorithm empty, and the
+		// request carries x-amz-content-sha256: UNSIGNED-PAYLOAD with no
+		// x-amz-checksum-* header — what third-party S3-compatible stores expect.
+		o.RequestChecksumCalculation = b.requestChecksumCalculation
 		if opts.BufferSize != 0 {
-			u.PartSize = int64(opts.BufferSize)
+			o.PartSizeBytes = int64(opts.BufferSize)
 		}
 		if opts.MaxConcurrency != 0 {
-			u.Concurrency = opts.MaxConcurrency
+			o.Concurrency = opts.MaxConcurrency
 		}
 	})
 	md := make(map[string]string, len(opts.Metadata))
@@ -744,13 +859,12 @@ func (b *bucket) NewTypedWriter(ctx context.Context, key, contentType string, op
 		})
 		md[k] = url.PathEscape(v)
 	}
-	req := &s3.PutObjectInput{
+	req := &transfermanager.UploadObjectInput{
 		Bucket:      aws.String(b.name),
 		ContentType: aws.String(contentType),
 		Key:         aws.String(key),
 		Metadata:    md,
 	}
-
 	if opts.IfNotExist {
 		// See https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html
 		req.IfNoneMatch = aws.String("*")
@@ -767,32 +881,29 @@ func (b *bucket) NewTypedWriter(ctx context.Context, key, contentType string, op
 	if opts.ContentLanguage != "" {
 		req.ContentLanguage = aws.String(opts.ContentLanguage)
 	}
-	if len(opts.ContentMD5) > 0 {
-		req.ContentMD5 = aws.String(base64.StdEncoding.EncodeToString(opts.ContentMD5))
-	}
+	// S3 doesn't support ContentMD5 validation anymore.
 	if b.encryptionType != "" {
-		req.ServerSideEncryption = b.encryptionType
+		req.ServerSideEncryption = tmtypes.ServerSideEncryption(b.encryptionType)
 	}
 	if b.kmsKeyId != "" {
-		req.SSEKMSKeyId = aws.String(b.kmsKeyId)
+		req.SSEKMSKeyID = aws.String(b.kmsKeyId)
 	}
 	if opts.BeforeWrite != nil {
 		asFunc := func(i any) bool {
 			// Note that since the Go CDK Blob
 			// abstraction does not expose AWS's
-			// Uploader concept, there does not
+			// Transfer Manager concept, there does not
 			// appear to be any utility in
 			// exposing the options list to the v2
-			// Uploader's Upload() method.
+			// Transfer Manager's UploadObject() method.
 			// Instead, applications can
-			// manipulate the exposed *Uploader
-			// directly, including by setting
-			// ClientOptions if needed.
-			if p, ok := i.(**s3manager.Uploader); ok {
-				*p = uploader
+			// manipulate the exposed *Client
+			// directly.
+			if p, ok := i.(**transfermanager.Client); ok {
+				*p = tm
 				return true
 			}
-			if p, ok := i.(**s3.PutObjectInput); ok {
+			if p, ok := i.(**transfermanager.UploadObjectInput); ok {
 				*p = req
 				return true
 			}
@@ -803,10 +914,10 @@ func (b *bucket) NewTypedWriter(ctx context.Context, key, contentType string, op
 		}
 	}
 	return &writer{
-		ctx:      ctx,
-		uploader: uploader,
-		req:      req,
-		donec:    make(chan struct{}),
+		ctx:   ctx,
+		tm:    tm,
+		req:   req,
+		donec: make(chan struct{}),
 	}, nil
 }
 
@@ -844,7 +955,11 @@ func (b *bucket) Copy(ctx context.Context, dstKey, srcKey string, opts *driver.C
 }
 
 // Delete implements driver.Delete.
-func (b *bucket) Delete(ctx context.Context, key string) error {
+func (b *bucket) Delete(ctx context.Context, key string, opts *driver.DeleteOptions) error {
+	// S3 DeleteObject succeeds even if the key doesn't exist, so we check
+	// existence first to return NotFound. This happens before BeforeDelete,
+	// so it always checks the current object, even if the callback sets a
+	// VersionId on the DeleteObjectInput.
 	if _, err := b.Attributes(ctx, key); err != nil {
 		return err
 	}
@@ -852,6 +967,18 @@ func (b *bucket) Delete(ctx context.Context, key string) error {
 	input := &s3.DeleteObjectInput{
 		Bucket: aws.String(b.name),
 		Key:    aws.String(key),
+	}
+	if opts.BeforeDelete != nil {
+		asFunc := func(i any) bool {
+			if p, ok := i.(**s3.DeleteObjectInput); ok {
+				*p = input
+				return true
+			}
+			return false
+		}
+		if err := opts.BeforeDelete(asFunc); err != nil {
+			return err
+		}
 	}
 	_, err := b.client.DeleteObject(ctx, input)
 	return err

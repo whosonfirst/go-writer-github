@@ -18,6 +18,17 @@
 //
 // See https://gocloud.dev/howto/secrets/ for a detailed how-to guide.
 //
+// # Errors
+//
+// The errors returned from this package can be inspected in several ways:
+//
+// The Code function from gocloud.dev/gcerrors will return an error code, also
+// defined in that package, when invoked on an error. Alternatively, errors.Is
+// can be used with the code-specific errors from the same package (e.g., ErrInternal).
+//
+// The Keeper.ErrorAs method can retrieve the driver error underlying the returned
+// error. Alternatively, errors.As can be used in the same way.
+//
 // # OpenTelemetry Integration
 //
 // OpenTelemetry supports tracing and metric collection for multiple languages and
@@ -85,7 +96,31 @@ var (
 )
 
 // Encrypt encrypts the plaintext and returns the cipher message.
-func (k *Keeper) Encrypt(ctx context.Context, plaintext []byte) (ciphertext []byte, err error) {
+func (k *Keeper) Encrypt(ctx context.Context, plaintext []byte) ([]byte, error) {
+	return k.EncryptWithOptions(ctx, plaintext, nil)
+}
+
+// EncryptOptions sets options for EncryptWithOptions.
+type EncryptOptions struct {
+	// BeforeEncrypt is a callback that will be called exactly once, right
+	// before the encrypt request is sent. It can be used to set
+	// driver-specific fields on the request.
+	//
+	// It's called after any keeper-level options are applied, so values set
+	// here take precedence for this call only.
+	//
+	// asFunc converts its argument to driver-specific types.
+	// See https://gocloud.dev/concepts/as/ for background information.
+	BeforeEncrypt func(asFunc func(any) bool) error
+}
+
+// EncryptWithOptions encrypts the plaintext, like Encrypt, with options to
+// configure the request.
+// A nil EncryptOptions is treated the same as the zero value.
+func (k *Keeper) EncryptWithOptions(ctx context.Context, plaintext []byte, opts *EncryptOptions) (ciphertext []byte, err error) {
+	if opts == nil {
+		opts = &EncryptOptions{}
+	}
 	ctx, span := k.tracer.Start(ctx, "Encrypt")
 	defer func() { k.tracer.End(ctx, span, err) }()
 
@@ -95,7 +130,8 @@ func (k *Keeper) Encrypt(ctx context.Context, plaintext []byte) (ciphertext []by
 		return nil, errClosed
 	}
 
-	b, err := k.k.Encrypt(ctx, plaintext)
+	dopts := &driver.EncryptOptions{BeforeEncrypt: opts.BeforeEncrypt}
+	b, err := k.k.Encrypt(ctx, plaintext, dopts)
 	if err != nil {
 		return nil, wrapError(k, err)
 	}
@@ -103,7 +139,31 @@ func (k *Keeper) Encrypt(ctx context.Context, plaintext []byte) (ciphertext []by
 }
 
 // Decrypt decrypts the ciphertext and returns the plaintext.
-func (k *Keeper) Decrypt(ctx context.Context, ciphertext []byte) (plaintext []byte, err error) {
+func (k *Keeper) Decrypt(ctx context.Context, ciphertext []byte) ([]byte, error) {
+	return k.DecryptWithOptions(ctx, ciphertext, nil)
+}
+
+// DecryptOptions sets options for DecryptWithOptions.
+type DecryptOptions struct {
+	// BeforeDecrypt is a callback that will be called exactly once, right
+	// before the decrypt request is sent. It can be used to set
+	// driver-specific fields on the request.
+	//
+	// It's called after any keeper-level options are applied, so values set
+	// here take precedence for this call only.
+	//
+	// asFunc converts its argument to driver-specific types.
+	// See https://gocloud.dev/concepts/as/ for background information.
+	BeforeDecrypt func(asFunc func(any) bool) error
+}
+
+// DecryptWithOptions decrypts the ciphertext, like Decrypt, with options to
+// configure the request.
+// A nil DecryptOptions is treated the same as the zero value.
+func (k *Keeper) DecryptWithOptions(ctx context.Context, ciphertext []byte, opts *DecryptOptions) (plaintext []byte, err error) {
+	if opts == nil {
+		opts = &DecryptOptions{}
+	}
 	ctx, span := k.tracer.Start(ctx, "Decrypt")
 	defer func() { k.tracer.End(ctx, span, err) }()
 
@@ -113,7 +173,8 @@ func (k *Keeper) Decrypt(ctx context.Context, ciphertext []byte) (plaintext []by
 		return nil, errClosed
 	}
 
-	b, err := k.k.Decrypt(ctx, ciphertext)
+	dopts := &driver.DecryptOptions{BeforeDecrypt: opts.BeforeDecrypt}
+	b, err := k.k.Decrypt(ctx, ciphertext, dopts)
 	if err != nil {
 		return nil, wrapError(k, err)
 	}

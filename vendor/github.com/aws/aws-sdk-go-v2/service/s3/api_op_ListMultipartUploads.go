@@ -4,26 +4,14 @@ package s3
 
 import (
 	"context"
-	"fmt"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
 	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	s3cust "github.com/aws/aws-sdk-go-v2/service/s3/internal/customizations"
+	"github.com/aws/aws-sdk-go-v2/service/s3/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
-// End of support notice: Beginning October 1, 2025, Amazon S3 will stop returning
-// DisplayName . Update your applications to use canonical IDs (unique identifier
-// for Amazon Web Services accounts), Amazon Web Services account ID (12 digit
-// identifier) or IAM ARNs (full resource naming) as a direct replacement of
-// DisplayName .
-//
-// This change affects the following Amazon Web Services Regions: US East (N.
-// Virginia) Region, US West (N. California) Region, US West (Oregon) Region, Asia
-// Pacific (Singapore) Region, Asia Pacific (Sydney) Region, Asia Pacific (Tokyo)
-// Region, Europe (Ireland) Region, and South America (São Paulo) Region.
-//
 // This operation lists in-progress multipart uploads in a bucket. An in-progress
 // multipart upload is a multipart upload that has been initiated by the
 // CreateMultipartUpload request, but has not yet been completed or aborted.
@@ -109,6 +97,10 @@ import (
 // [ListParts]
 //
 // [AbortMultipartUpload]
+//
+// You must URL encode any signed header values that contain spaces. For example,
+// if your header value is my file.txt , containing two spaces after my , you must
+// URL encode this value to my%20%20file.txt .
 //
 // [Uploading Objects Using Multipart Upload]: https://docs.aws.amazon.com/AmazonS3/latest/dev/uploadobjusingmpu.html
 // [Concepts for directory buckets in Local Zones]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-lzs-for-directory-buckets.html
@@ -250,9 +242,8 @@ type ListMultipartUploadsInput struct {
 	// Confirms that the requester knows that they will be charged for the request.
 	// Bucket owners need not specify this parameter in their requests. If either the
 	// source or destination S3 bucket has Requester Pays enabled, the requester will
-	// pay for corresponding charges to copy the object. For information about
-	// downloading objects from Requester Pays buckets, see [Downloading Objects in Requester Pays Buckets]in the Amazon S3 User
-	// Guide.
+	// pay for the corresponding charges. For information about downloading objects
+	// from Requester Pays buckets, see [Downloading Objects in Requester Pays Buckets]in the Amazon S3 User Guide.
 	//
 	// This functionality is not supported for directory buckets.
 	//
@@ -271,6 +262,38 @@ type ListMultipartUploadsInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListMultipartUploadsInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListMultipartUploadsRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListMultipartUploadsInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Delimiter != nil {
+		s.WriteString(schemas.ListMultipartUploadsRequest_Delimiter, *v.Delimiter)
+	}
+	if v.EncodingType != "" {
+		s.WriteString(schemas.ListMultipartUploadsRequest_EncodingType, string(v.EncodingType))
+	}
+	if v.ExpectedBucketOwner != nil {
+		s.WriteString(schemas.ListMultipartUploadsRequest_ExpectedBucketOwner, *v.ExpectedBucketOwner)
+	}
+	if v.KeyMarker != nil {
+		s.WriteString(schemas.ListMultipartUploadsRequest_KeyMarker, *v.KeyMarker)
+	}
+	if v.MaxUploads != nil {
+		s.WriteInt32(schemas.ListMultipartUploadsRequest_MaxUploads, *v.MaxUploads)
+	}
+	if v.Prefix != nil {
+		s.WriteString(schemas.ListMultipartUploadsRequest_Prefix, *v.Prefix)
+	}
+	if v.RequestPayer != "" {
+		s.WriteString(schemas.ListMultipartUploadsRequest_RequestPayer, string(v.RequestPayer))
+	}
+	if v.UploadIdMarker != nil {
+		s.WriteString(schemas.ListMultipartUploadsRequest_UploadIdMarker, *v.UploadIdMarker)
+	}
+}
 func (in *ListMultipartUploadsInput) bindEndpointParams(p *EndpointParameters) {
 
 	p.Bucket = in.Bucket
@@ -365,71 +388,123 @@ type ListMultipartUploadsOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListMultipartUploadsOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListMultipartUploadsOutput)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListMultipartUploadsOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Bucket != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_Bucket, *v.Bucket)
+	}
+	if v.CommonPrefixes != nil {
+		serializeCommonPrefixList(s, schemas.ListMultipartUploadsOutput_CommonPrefixes, v.CommonPrefixes)
+	}
+	if v.Delimiter != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_Delimiter, *v.Delimiter)
+	}
+	if v.EncodingType != "" {
+		s.WriteString(schemas.ListMultipartUploadsOutput_EncodingType, string(v.EncodingType))
+	}
+	if v.IsTruncated != nil {
+		s.WriteBool(schemas.ListMultipartUploadsOutput_IsTruncated, *v.IsTruncated)
+	}
+	if v.KeyMarker != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_KeyMarker, *v.KeyMarker)
+	}
+	if v.MaxUploads != nil {
+		s.WriteInt32(schemas.ListMultipartUploadsOutput_MaxUploads, *v.MaxUploads)
+	}
+	if v.NextKeyMarker != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_NextKeyMarker, *v.NextKeyMarker)
+	}
+	if v.NextUploadIdMarker != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_NextUploadIdMarker, *v.NextUploadIdMarker)
+	}
+	if v.Prefix != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_Prefix, *v.Prefix)
+	}
+	if v.RequestCharged != "" {
+		s.WriteString(schemas.ListMultipartUploadsOutput_RequestCharged, string(v.RequestCharged))
+	}
+	if v.UploadIdMarker != nil {
+		s.WriteString(schemas.ListMultipartUploadsOutput_UploadIdMarker, *v.UploadIdMarker)
+	}
+	if v.Uploads != nil {
+		serializeMultipartUploadList(s, schemas.ListMultipartUploadsOutput_Uploads, v.Uploads)
+	}
+}
+func (v *ListMultipartUploadsOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ListMultipartUploadsOutput, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ListMultipartUploadsOutput_Bucket:
+			v.Bucket = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_Bucket, v.Bucket)
+		case schemas.ListMultipartUploadsOutput_CommonPrefixes:
+			return deserializeCommonPrefixList(d, schemas.ListMultipartUploadsOutput_CommonPrefixes, &v.CommonPrefixes)
+		case schemas.ListMultipartUploadsOutput_Delimiter:
+			v.Delimiter = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_Delimiter, v.Delimiter)
+		case schemas.ListMultipartUploadsOutput_EncodingType:
+			var ev string
+			if err := d.ReadString(schemas.ListMultipartUploadsOutput_EncodingType, &ev); err != nil {
+				return err
+			}
+			v.EncodingType = types.EncodingType(ev)
+			return nil
+		case schemas.ListMultipartUploadsOutput_IsTruncated:
+			v.IsTruncated = new(bool)
+			return d.ReadBool(schemas.ListMultipartUploadsOutput_IsTruncated, v.IsTruncated)
+		case schemas.ListMultipartUploadsOutput_KeyMarker:
+			v.KeyMarker = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_KeyMarker, v.KeyMarker)
+		case schemas.ListMultipartUploadsOutput_MaxUploads:
+			v.MaxUploads = new(int32)
+			return d.ReadInt32(schemas.ListMultipartUploadsOutput_MaxUploads, v.MaxUploads)
+		case schemas.ListMultipartUploadsOutput_NextKeyMarker:
+			v.NextKeyMarker = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_NextKeyMarker, v.NextKeyMarker)
+		case schemas.ListMultipartUploadsOutput_NextUploadIdMarker:
+			v.NextUploadIdMarker = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_NextUploadIdMarker, v.NextUploadIdMarker)
+		case schemas.ListMultipartUploadsOutput_Prefix:
+			v.Prefix = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_Prefix, v.Prefix)
+		case schemas.ListMultipartUploadsOutput_RequestCharged:
+			var ev string
+			if err := d.ReadString(schemas.ListMultipartUploadsOutput_RequestCharged, &ev); err != nil {
+				return err
+			}
+			v.RequestCharged = types.RequestCharged(ev)
+			return nil
+		case schemas.ListMultipartUploadsOutput_UploadIdMarker:
+			v.UploadIdMarker = new(string)
+			return d.ReadString(schemas.ListMultipartUploadsOutput_UploadIdMarker, v.UploadIdMarker)
+		case schemas.ListMultipartUploadsOutput_Uploads:
+			return deserializeMultipartUploadList(d, schemas.ListMultipartUploadsOutput_Uploads, &v.Uploads)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationListMultipartUploadsMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	if err := stack.Serialize.Add(&setOperationInputMiddleware{}, middleware.After); err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListMultipartUploads, schemas.ListMultipartUploadsRequest, schemas.ListMultipartUploadsOutput)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Serialize.Add(&awsRestxml_serializeOpListMultipartUploads{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListMultipartUploads, schemas.ListMultipartUploadsRequest, schemas.ListMultipartUploadsOutput), output: &ListMultipartUploadsOutput{}}, middleware.After); err != nil {
 		return err
-	}
-	err = stack.Deserialize.Add(&awsRestxml_deserializeOpListMultipartUploads{}, middleware.After)
-	if err != nil {
-		return err
-	}
-	if err := addProtocolFinalizerMiddlewares(stack, options, "ListMultipartUploads"); err != nil {
-		return fmt.Errorf("add protocol finalizers: %v", err)
 	}
 
-	if err = addlegacyEndpointContextSetter(stack, options); err != nil {
-		return err
-	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = addClientRequestID(stack); err != nil {
-		return err
-	}
-	if err = addComputeContentLength(stack); err != nil {
-		return err
-	}
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
 	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetry(stack, options); err != nil {
-		return err
-	}
-	if err = addRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = addRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addSpanRetryLoop(stack, options); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack, options); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addSetLegacyContextSigningOptionsMiddleware(stack); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
 	if err = addPutBucketContextMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addTimeOffsetBuild(stack, c); err != nil {
-		return err
-	}
-	if err = addUserAgentRetryMode(stack, options); err != nil {
 		return err
 	}
 	if err = addIsExpressUserAgent(stack); err != nil {
@@ -441,13 +516,7 @@ func (c *Client) addOperationListMultipartUploadsMiddlewares(stack *middleware.S
 	if err = addOpListMultipartUploadsValidationMiddleware(stack); err != nil {
 		return err
 	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opListMultipartUploads(options.Region), middleware.Before); err != nil {
-		return err
-	}
 	if err = addMetadataRetrieverMiddleware(stack); err != nil {
-		return err
-	}
-	if err = addRecursionDetection(stack); err != nil {
 		return err
 	}
 	if err = addListMultipartUploadsUpdateEndpoint(stack, options); err != nil {
@@ -462,6 +531,12 @@ func (c *Client) addOperationListMultipartUploadsMiddlewares(stack *middleware.S
 	if err = disableAcceptEncodingGzip(stack); err != nil {
 		return err
 	}
+	if err = s3cust.HandleResponseErrorWith200Status(stack); err != nil {
+		return err
+	}
+	if err = s3cust.HandleErrorResponseWithoutCode(stack); err != nil {
+		return err
+	}
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
@@ -471,46 +546,7 @@ func (c *Client) addOperationListMultipartUploadsMiddlewares(stack *middleware.S
 	if err = addSerializeImmutableHostnameBucketMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = addInterceptBeforeRetryLoop(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptAttempt(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptExecution(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptBeforeSerialization(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptAfterSerialization(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptBeforeSigning(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptAfterSigning(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptTransmit(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptBeforeDeserialization(stack, options); err != nil {
-		return err
-	}
-	if err = addInterceptAfterDeserialization(stack, options); err != nil {
-		return err
-	}
-	if err = addSpanInitializeStart(stack); err != nil {
-		return err
-	}
-	if err = addSpanInitializeEnd(stack); err != nil {
-		return err
-	}
-	if err = addSpanBuildRequestStart(stack); err != nil {
-		return err
-	}
-	if err = addSpanBuildRequestEnd(stack); err != nil {
+	if err = addInterceptors(stack, options); err != nil {
 		return err
 	}
 	return nil
@@ -521,14 +557,6 @@ func (v *ListMultipartUploadsInput) bucket() (string, bool) {
 		return "", false
 	}
 	return *v.Bucket, true
-}
-
-func newServiceMetadataMiddleware_opListMultipartUploads(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		OperationName: "ListMultipartUploads",
-	}
 }
 
 // getListMultipartUploadsBucketMember returns a pointer to string denoting a
